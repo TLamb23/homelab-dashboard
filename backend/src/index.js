@@ -21,6 +21,7 @@ import { getAdGuardData } from './adguard.js';
 import { getPlexData } from './plex.js';
 import { getPiHoleData } from './pihole.js';
 import { getWeather } from './weather.js';
+import { getSpotifyData } from './spotify.js';
 
 const app = express();
 app.use(cors());
@@ -111,6 +112,12 @@ app.get('/api/weather', async (req, res) => {
   if (!cities.length) return res.json([]);
   const results = await Promise.all(cities.map(city => getWeather(city)));
   res.json(results);
+});
+
+// Spotify now playing — polled on its own (every 10s) so it can refresh faster than /api/all.
+// getSpotifyData has its own 5s cache, never throws, and backs off on 429.
+app.get('/api/spotify', async (req, res) => {
+  res.json(await getSpotifyData());
 });
 
 app.get('/health', (req, res) => res.json({ ok: true }));

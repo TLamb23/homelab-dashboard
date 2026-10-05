@@ -3,6 +3,7 @@ import NodeBanner from './components/NodeBanner.jsx';
 import AppTile from './components/AppTile.jsx';
 import { AdGuardCard, PlexCard, PiHoleCard, ProxmoxCard, UptimeKumaCard } from './components/ServiceCards.jsx';
 import SettingsPanel, { DEFAULT_BG } from './components/SettingsPanel.jsx';
+import SpotifyCard from './components/SpotifyCard.jsx';
 
 const API = '/api';
 const REFRESH_INTERVAL = 20000;
@@ -187,6 +188,7 @@ export default function App() {
           <PlexCard data={plex} />
           <PiHoleCard data={pihole} />
           <ProxmoxCard data={proxmox} />
+          <SpotifyCard />
 
           {/* Running VMs — col-span-1 each */}
           {runningVms.map(vm => (
