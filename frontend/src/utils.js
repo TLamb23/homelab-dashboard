@@ -16,58 +16,54 @@ export function formatUptime(seconds) {
   return `${m}m`;
 }
 
-export function formatCpu(val) {
-  if (val === undefined || val === null) return '—';
-  return `${(val * 100).toFixed(1)}%`;
+export function formatNet(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1000;
+  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
 }
 
-export function cpuColor(val) {
-  const pct = (val ?? 0) * 100;
-  if (pct > 80) return 'text-red-400';
-  if (pct > 50) return 'text-yellow-400';
-  return 'text-green-400';
+// Returns category accent class based on tags
+export function accentClass(tags = []) {
+  const t = tags.join(' ').toLowerCase();
+  if (t.includes('media'))    return 'accent-media';
+  if (t.includes('docker'))   return 'accent-docker';
+  if (t.includes('network') || t.includes('twingate') || t.includes('connector')) return 'accent-network';
+  if (t.includes('monitor') || t.includes('security') || t.includes('wazuh')) return 'accent-monitor';
+  if (t.includes('build'))    return 'accent-build';
+  if (t.includes('auth') || t.includes('hacking')) return 'accent-security';
+  return 'accent-default';
 }
 
-export function memColor(used, total) {
-  if (!total) return 'text-green-400';
-  const pct = (used / total) * 100;
-  if (pct > 85) return 'text-red-400';
-  if (pct > 65) return 'text-yellow-400';
-  return 'text-green-400';
+export function accentColor(tags = []) {
+  const t = tags.join(' ').toLowerCase();
+  if (t.includes('media'))    return '#a855f7';
+  if (t.includes('docker'))   return '#3b82f6';
+  if (t.includes('network') || t.includes('twingate') || t.includes('connector')) return '#06b6d4';
+  if (t.includes('monitor') || t.includes('security')) return '#f97316';
+  if (t.includes('build'))    return '#10b981';
+  if (t.includes('baby'))     return '#f472b6';
+  return '#475569';
 }
 
-export function tagColor(tag) {
-  const colors = {
-    media: 'bg-purple-900/50 text-purple-300 border-purple-700/50',
-    docker: 'bg-blue-900/50 text-blue-300 border-blue-700/50',
-    network: 'bg-cyan-900/50 text-cyan-300 border-cyan-700/50',
-    monitoring: 'bg-orange-900/50 text-orange-300 border-orange-700/50',
-    security: 'bg-red-900/50 text-red-300 border-red-700/50',
-    build: 'bg-green-900/50 text-green-300 border-green-700/50',
-    auth: 'bg-yellow-900/50 text-yellow-300 border-yellow-700/50',
-    hacking: 'bg-red-900/50 text-red-300 border-red-700/50',
-  };
-  const key = Object.keys(colors).find((k) => tag.toLowerCase().includes(k));
-  return key ? colors[key] : 'bg-gray-800/50 text-gray-400 border-gray-700/50';
+export function metricColor(pct) {
+  if (pct > 85) return { text: '#ef4444', stroke: '#ef4444' };
+  if (pct > 65) return { text: '#f59e0b', stroke: '#f59e0b' };
+  return { text: '#10b981', stroke: '#10b981' };
 }
 
-// VM type icon
-export function typeIcon(type) {
-  return type === 'qemu' ? '⬜' : '📦';
-}
-
-// Friendly name + icon for known services
 export const SERVICE_META = {
-  'YAMS': { icon: '🎬', desc: 'Media Requests' },
-  'wireguard': { icon: '🔒', desc: 'VPN' },
-  'adguard': { icon: '🛡️', desc: 'DNS Blocker' },
-  'twingate-connector': { icon: '🔗', desc: 'Network Connector' },
-  'Twingate': { icon: '🌐', desc: 'Network Access' },
-  'ubuntu': { icon: '🐧', desc: 'Ubuntu Server' },
-  'build-server': { icon: '🔨', desc: 'Build / Staging' },
-  'baby-tracker-api': { icon: '👶', desc: 'Baby Tracker API' },
-  'Plex-Ubuntu': { icon: '🎞️', desc: 'Plex Media Server' },
-  'TrueNas': { icon: '💾', desc: 'NAS / Storage' },
-  'docker': { icon: '🐳', desc: 'Docker Host' },
-  'uptimekuma': { icon: '📡', desc: 'Uptime Monitor' },
+  'YAMS':              { icon: '🎬', desc: 'Media Requests',    color: '#a855f7', link: 'http://192.168.0.170' },
+  'wireguard':         { icon: '🔒', desc: 'VPN',               color: '#06b6d4', link: null },
+  'adguard':           { icon: '🛡️', desc: 'DNS Blocker',       color: '#10b981', link: 'http://192.168.0.141' },
+  'twingate-connector':{ icon: '🔗', desc: 'Network Connector', color: '#06b6d4', link: null },
+  'Twingate':          { icon: '🌐', desc: 'Network Access',    color: '#06b6d4', link: null },
+  'ubuntu':            { icon: '🐧', desc: 'Ubuntu Server',     color: '#e2620e', link: null },
+  'build-server':      { icon: '🔨', desc: 'Build / Staging',   color: '#10b981', link: 'http://192.168.0.168' },
+  'baby-tracker-api':  { icon: '👶', desc: 'Baby Tracker API',  color: '#f472b6', link: 'http://192.168.0.114:3000' },
+  'Plex-Ubuntu':       { icon: '🎞️', desc: 'Plex Media Server', color: '#e5a00d', link: 'http://192.168.0.185:32400/web' },
+  'TrueNas':           { icon: '💾', desc: 'NAS / Storage',     color: '#3b82f6', link: 'http://192.168.0.170' },
+  'docker':            { icon: '🐳', desc: 'Docker Host',       color: '#2496ed', link: 'http://192.168.0.113:9000' },
+  'uptimekuma':        { icon: '📡', desc: 'Uptime Monitor',    color: '#5cdd8b', link: 'http://192.168.0.216:3001' },
 };

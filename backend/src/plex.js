@@ -1,50 +1,69 @@
 import axios from 'axios';
 
 export async function getPlexData() {
-  const PLEX_IP = process.env.PLEX_IP;
-  const PLEX_PORT = process.env.PLEX_PORT || 32400;
-  const PLEX_TOKEN = process.env.PLEX_TOKEN || '';
+  const PLEX_IP    = process.env.PLEX_IP;
+  const PLEX_PORT  = process.env.PLEX_PORT || 32400;
+  const TOKEN      = process.env.PLEX_TOKEN || '';
+
+  const p = TOKEN ? { 'X-Plex-Token': TOKEN } : {};
 
   try {
-    const headers = PLEX_TOKEN ? { 'X-Plex-Token': PLEX_TOKEN } : {};
-    const params = PLEX_TOKEN ? { 'X-Plex-Token': PLEX_TOKEN } : {};
-
-    const [identityRes, sessionsRes] = await Promise.allSettled([
-      axios.get(`http://${PLEX_IP}:${PLEX_PORT}/identity`, { headers, timeout: 5000 }),
-      PLEX_TOKEN
-        ? axios.get(`http://${PLEX_IP}:${PLEX_PORT}/status/sessions`, { params, timeout: 5000 })
-        : Promise.reject(new Error('No token')),
+    const [identityRes, sessionsRes, libraryRes] = await Promise.allSettled([
+      axios.get(`http://${PLEX_IP}:${PLEX_PORT}/identity`,        { params: p, timeout: 5000 }),
+      axios.get(`http://${PLEX_IP}:${PLEX_PORT}/status/sessions`, { params: p, timeout: 5000 }),
+      axios.get(`http://${PLEX_IP}:${PLEX_PORT}/library/sections`, { params: p, timeout: 5000 }),
     ]);
 
     const online = identityRes.status === 'fulfilled';
     let version = null;
-    let activeStreams = null;
-
     if (online) {
       const d = identityRes.value.data;
-      // Plex can return JSON or XML depending on client
-      if (typeof d === 'object') {
-        version = d?.MediaContainer?.version ?? null;
-      } else {
-        // XML fallback: split on version= and find multi-part semver
-        const parts = String(d).split('version=');
-        for (const part of parts.slice(1)) {
-          const q = part[0];
-          const val = part.slice(1, part.indexOf(q, 1));
-          if (val && val.split('.').length >= 3) { version = val; break; }
-        }
-      }
+      version = (typeof d === 'object' ? d?.MediaContainer?.version : null)
+        ?? String(d).match(/version="(\d+\.\d+\.\d+[^"]+)"/)?.[1]
+        ?? null;
     }
 
+    // Sessions (active streams)
+    let sessions = [];
     if (sessionsRes.status === 'fulfilled') {
-      const d = sessionsRes.value.data;
-      activeStreams = typeof d === 'object'
-        ? (d?.MediaContainer?.size ?? 0)
-        : parseInt(String(d).match(/size="(\d+)"/)?.[1] ?? '0');
+      const meta = sessionsRes.value.data?.MediaContainer?.Metadata ?? [];
+      sessions = meta.map(s => ({
+        title:    s.title,
+        year:     s.year,
+        type:     s.type,       // movie / episode
+        show:     s.grandparentTitle ?? null,
+        season:   s.parentIndex ?? null,
+        episode:  s.index ?? null,
+        thumb:    s.thumb ?? null,
+        duration: s.duration ?? 0,
+        progress: s.viewOffset ?? 0,
+        user:     s.User?.title ?? 'Unknown',
+        device:   s.Player?.device ?? s.Player?.platform ?? 'Unknown',
+        state:    s.Player?.state ?? 'unknown',
+        videoDecision: s.TranscodeSession?.videoDecision ?? 'direct',
+        audioDecision: s.TranscodeSession?.audioDecision ?? 'direct',
+      }));
     }
 
-    return { online, version, activeStreams, needsToken: !PLEX_TOKEN };
+    // Library counts
+    let libraries = [];
+    if (libraryRes.status === 'fulfilled') {
+      libraries = (libraryRes.value.data?.MediaContainer?.Directory ?? []).map(d => ({
+        title: d.title,
+        type:  d.type,
+        count: d.count ?? null,
+      }));
+    }
+
+    return {
+      online,
+      version,
+      sessions,
+      activeStreams: sessions.length,
+      libraries,
+      needsToken: !TOKEN,
+    };
   } catch {
-    return { online: false };
+    return { online: false, sessions: [], libraries: [] };
   }
 }

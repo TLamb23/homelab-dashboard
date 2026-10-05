@@ -19,6 +19,8 @@ import { getProxmoxData } from './proxmox.js';
 import { getDockerData } from './docker.js';
 import { getAdGuardData } from './adguard.js';
 import { getPlexData } from './plex.js';
+import { getPiHoleData } from './pihole.js';
+import { getWeather } from './weather.js';
 
 const app = express();
 app.use(cors());
@@ -77,19 +79,38 @@ app.get('/api/plex', async (req, res) => {
   }
 });
 
+app.get('/api/pihole', async (req, res) => {
+  try {
+    const data = await cached('pihole', getPiHoleData);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/all', async (req, res) => {
-  const [proxmox, docker, adguard, plex] = await Promise.allSettled([
+  const [proxmox, docker, adguard, plex, pihole] = await Promise.allSettled([
     cached('proxmox', getProxmoxData),
     cached('docker', getDockerData),
     cached('adguard', getAdGuardData),
     cached('plex', getPlexData),
+    cached('pihole', getPiHoleData),
   ]);
   res.json({
     proxmox: proxmox.status === 'fulfilled' ? proxmox.value : { error: proxmox.reason?.message },
     docker: docker.status === 'fulfilled' ? docker.value : { error: docker.reason?.message },
     adguard: adguard.status === 'fulfilled' ? adguard.value : { error: adguard.reason?.message },
     plex: plex.status === 'fulfilled' ? plex.value : { error: plex.reason?.message },
+    pihole: pihole.status === 'fulfilled' ? pihole.value : { error: pihole.reason?.message },
   });
+});
+
+// Weather — accepts comma-separated cities: /api/weather?cities=Nashville,London
+app.get('/api/weather', async (req, res) => {
+  const cities = (req.query.cities || '').split(',').map(c => c.trim()).filter(Boolean);
+  if (!cities.length) return res.json([]);
+  const results = await Promise.all(cities.map(city => getWeather(city)));
+  res.json(results);
 });
 
 app.get('/health', (req, res) => res.json({ ok: true }));

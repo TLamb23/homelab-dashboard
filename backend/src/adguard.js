@@ -23,7 +23,10 @@ export async function getAdGuardData() {
       blockedQueries: blocked,
       blockRate: total > 0 ? Math.round((blocked / total) * 100) : 0,
       avgProcessTime: s.avg_processing_time ?? 0,
-      topBlockedDomains: s.top_blocked_domains?.slice(0, 5) ?? [],
+      topBlockedDomains: (s.top_blocked_domains ?? []).slice(0, 5).map(obj => {
+        const [domain, count] = Object.entries(obj)[0];
+        return [domain, count];
+      }),
       version: statusRes.data?.version ?? null,
       running: statusRes.data?.running ?? true,
     };

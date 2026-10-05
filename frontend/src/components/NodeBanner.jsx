@@ -1,16 +1,36 @@
 import React from 'react';
 import { formatBytes, formatUptime } from '../utils.js';
 
-function Bar({ value, max, color = 'bg-blue-500' }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  const barColor =
-    pct > 85 ? 'bg-red-500' : pct > 65 ? 'bg-yellow-500' : color;
+const R = 28;
+const CIRC = 2 * Math.PI * R;
+
+function Gauge({ pct, color, label, value }) {
+  const safePct = Math.min(pct ?? 0, 100);
+  const offset = CIRC * (1 - safePct / 100);
   return (
-    <div className="w-full bg-[#21262d] rounded-full h-1.5 mt-1">
-      <div
-        className={`${barColor} h-1.5 rounded-full transition-all duration-500`}
-        style={{ width: `${pct}%` }}
-      />
+    <div className="flex items-center gap-3">
+      <div className="relative w-16 h-16 flex-shrink-0">
+        <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
+          <circle cx="32" cy="32" r={R} fill="none" strokeWidth="5" stroke="rgba(255,255,255,0.08)" />
+          <circle
+            cx="32" cy="32" r={R}
+            fill="none" strokeWidth="5"
+            stroke={color}
+            strokeLinecap="round"
+            strokeDasharray={CIRC}
+            strokeDashoffset={offset}
+            className="gauge-fill"
+            style={{ filter: `drop-shadow(0 0 5px ${color}90)` }}
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="text-xs font-bold font-mono" style={{ color }}>{Math.round(safePct)}%</span>
+        </div>
+      </div>
+      <div>
+        <div className="text-xs text-slate-400">{label}</div>
+        <div className="text-sm font-semibold text-white font-mono">{value}</div>
+      </div>
     </div>
   );
 }
@@ -18,63 +38,51 @@ function Bar({ value, max, color = 'bg-blue-500' }) {
 export default function NodeBanner({ node }) {
   if (!node) return null;
 
-  const cpuPct = ((node.cpu ?? 0) * 100).toFixed(1);
-  const memPct = node.memTotal > 0 ? ((node.mem / node.memTotal) * 100).toFixed(1) : 0;
-  const diskPct = node.diskTotal > 0 ? ((node.disk / node.diskTotal) * 100).toFixed(1) : 0;
+  const cpuPct  = (node.cpu ?? 0) * 100;
+  const memPct  = node.memTotal > 0 ? (node.mem / node.memTotal) * 100 : 0;
+  const diskPct = node.diskTotal > 0 ? (node.disk / node.diskTotal) * 100 : 0;
 
   return (
-    <div className="bg-[#161b22] border border-[#21262d] rounded-xl p-5 mb-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="glass rounded-2xl px-6 py-4 mb-6">
+      <div className="flex flex-wrap items-center gap-6 justify-between">
+
+        {/* Identity */}
         <div className="flex items-center gap-3">
-          <span className="text-2xl">🖥️</span>
+          <div className="relative">
+            <span className="relative flex w-3 h-3">
+              <span className="ping-slow absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400" />
+            </span>
+          </div>
           <div>
-            <h1 className="text-lg font-semibold text-white tracking-wide">lambertlab</h1>
-            <p className="text-xs text-[#8b949e]">Proxmox {node.pveVersion?.split('/')[1] ?? ''} · {node.cpuModel?.split('@')[0].trim()}</p>
+            <div className="text-base font-bold gradient-text">lambertlab</div>
+            <div className="text-xs text-slate-400">
+              {node.cpuModel?.split('@')[0].trim()} · up {formatUptime(node.uptime)}
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-[#8b949e]">
-          <span className="inline-block w-2 h-2 rounded-full bg-green-400 pulse-dot" />
-          <span>up {formatUptime(node.uptime)}</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-6">
-        <div>
-          <div className="flex justify-between text-xs mb-1">
-            <span className="text-[#8b949e]">CPU</span>
-            <span className={cpuPct > 80 ? 'text-red-400' : cpuPct > 50 ? 'text-yellow-400' : 'text-green-400'}>
-              {cpuPct}%
-            </span>
-          </div>
-          <Bar value={node.cpu} max={1} color="bg-blue-500" />
-          <p className="text-xs text-[#8b949e] mt-1">{node.cpuCores} vCPUs · load {node.loadAvg?.[0] ?? '—'}</p>
         </div>
 
-        <div>
-          <div className="flex justify-between text-xs mb-1">
-            <span className="text-[#8b949e]">RAM</span>
-            <span className={memPct > 85 ? 'text-red-400' : memPct > 65 ? 'text-yellow-400' : 'text-green-400'}>
-              {memPct}%
-            </span>
-          </div>
-          <Bar value={node.mem} max={node.memTotal} color="bg-violet-500" />
-          <p className="text-xs text-[#8b949e] mt-1">
-            {formatBytes(node.mem)} / {formatBytes(node.memTotal)}
-          </p>
+        {/* Gauges */}
+        <div className="flex flex-wrap gap-6">
+          <Gauge pct={cpuPct}  color="#3b82f6" label="CPU"    value={`${cpuPct.toFixed(1)}%`} />
+          <Gauge pct={memPct}  color="#8b5cf6" label="Memory" value={`${formatBytes(node.mem)} / ${formatBytes(node.memTotal)}`} />
+          <Gauge pct={diskPct} color="#f59e0b" label="Disk"   value={`${formatBytes(node.disk)} / ${formatBytes(node.diskTotal)}`} />
         </div>
 
-        <div>
-          <div className="flex justify-between text-xs mb-1">
-            <span className="text-[#8b949e]">Root FS</span>
-            <span className={diskPct > 85 ? 'text-red-400' : diskPct > 65 ? 'text-yellow-400' : 'text-green-400'}>
-              {diskPct}%
-            </span>
-          </div>
-          <Bar value={node.disk} max={node.diskTotal} color="bg-amber-500" />
-          <p className="text-xs text-[#8b949e] mt-1">
-            {formatBytes(node.disk)} / {formatBytes(node.diskTotal)}
-          </p>
+        {/* Pills */}
+        <div className="flex gap-3 flex-wrap">
+          {[
+            { label: 'Cores', value: node.cpuCores },
+            { label: 'Load',  value: node.loadAvg?.[0] ?? '—' },
+            { label: 'PVE',   value: node.pveVersion?.split('/')[1]?.split('-')[0] ?? '—' },
+          ].map(p => (
+            <div key={p.label} className="text-center px-3 py-1.5 rounded-xl bg-white/5 border border-white/8">
+              <div className="text-xs text-slate-500">{p.label}</div>
+              <div className="text-sm font-semibold text-white font-mono">{p.value}</div>
+            </div>
+          ))}
         </div>
+
       </div>
     </div>
   );

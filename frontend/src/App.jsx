@@ -1,53 +1,102 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import NodeBanner from './components/NodeBanner.jsx';
-import VMCard from './components/VMCard.jsx';
-import { AdGuardCard, PlexCard, UptimeKumaCard } from './components/ServiceCards.jsx';
+import AppTile from './components/AppTile.jsx';
+import { AdGuardCard, PlexCard, PiHoleCard, ProxmoxCard, UptimeKumaCard } from './components/ServiceCards.jsx';
+import SettingsPanel, { DEFAULT_BG } from './components/SettingsPanel.jsx';
 
 const API = '/api';
-const REFRESH_INTERVAL = 20000; // 20 seconds
+const REFRESH_INTERVAL = 20000;
+const SETTINGS_KEY = 'homelab-settings';
 
-function LastUpdated({ time }) {
-  if (!time) return null;
+const DEFAULT_SETTINGS = {
+  bg: DEFAULT_BG,
+};
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+    return s ? { ...DEFAULT_SETTINGS, ...s } : DEFAULT_SETTINGS;
+  } catch { return DEFAULT_SETTINGS; }
+}
+
+function Clock() {
+  const [time, setTime] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
   return (
-    <span className="text-xs text-[#8b949e]">
-      updated {new Date(time).toLocaleTimeString()}
+    <span className="font-mono text-sm text-slate-300 tabular-nums select-none hidden sm:block">
+      {time.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+      <span className="mx-2 opacity-30">·</span>
+      {time.toLocaleTimeString()}
     </span>
   );
 }
 
-export default function App() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
+function SectionLabel({ children }) {
+  return (
+    <div className="flex items-center gap-3 mb-3">
+      <span className="section-label">{children}</span>
+      <div className="flex-1 h-px bg-white/5" />
+    </div>
+  );
+}
 
-  const fetchData = useCallback(async () => {
+export default function App() {
+  const [data, setData]               = useState(null);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState(null);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [refreshing, setRefreshing]   = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settings, setSettings]       = useState(loadSettings);
+  const settingsRef = useRef(null);
+
+  // Sync background + persist settings
+  useEffect(() => {
+    const bg = document.getElementById('bg-layer');
+    if (bg) bg.style.backgroundImage = `url(${settings.bg})`;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  }, [settings]);
+
+  // Close settings on outside click
+  useEffect(() => {
+    function handler(e) {
+      if (settingsRef.current && !settingsRef.current.contains(e.target)) setShowSettings(false);
+    }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const fetchData = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
     try {
       const res = await fetch(`${API}/all`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      setData(json);
+      setData(await res.json());
       setLastUpdated(Date.now());
       setError(null);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, REFRESH_INTERVAL);
-    return () => clearInterval(interval);
+    const t = setInterval(() => fetchData(), REFRESH_INTERVAL);
+    return () => clearInterval(t);
   }, [fetchData]);
 
   const proxmox = data?.proxmox;
-  const docker = data?.docker;
+  const docker  = data?.docker;
   const adguard = data?.adguard;
-  const plex = data?.plex;
+  const plex    = data?.plex;
+  const pihole  = data?.pihole;
 
-  // Sort: running first, then stopped
   const vms = proxmox?.vms
     ? [...proxmox.vms].sort((a, b) => {
         if (a.status === b.status) return a.name.localeCompare(b.name);
@@ -55,89 +104,114 @@ export default function App() {
       })
     : [];
 
-  const runningCount = vms.filter((v) => v.status === 'running').length;
-  const stoppedCount = vms.filter((v) => v.status !== 'running').length;
+  const runningVms = vms.filter(v => v.status === 'running');
+  const stoppedVms = vms.filter(v => v.status !== 'running');
 
   return (
-    <div className="min-h-screen bg-[#0f1117] text-[#e6edf3] p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-xl font-semibold text-white tracking-tight">🏠 lambertlab</h1>
-          <p className="text-xs text-[#8b949e] mt-0.5">Home Lab Dashboard</p>
-        </div>
-        <div className="flex items-center gap-4">
-          <LastUpdated time={lastUpdated} />
-          <button
-            onClick={fetchData}
-            className="text-xs text-[#58a6ff] hover:text-blue-300 border border-[#21262d] rounded-lg px-3 py-1.5 hover:border-[#30363d] transition-colors"
-          >
-            ↺ Refresh
-          </button>
-        </div>
-      </div>
+    <div id="app">
+      <div className="px-5 py-5">
 
-      {loading && !data && (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-[#8b949e] text-sm">Connecting to lambertlab...</div>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl glass flex items-center justify-center text-xl">🏠</div>
+            <div>
+              <div className="text-base font-bold gradient-text leading-tight">lambertlab</div>
+              <div className="text-[11px] text-slate-500">Home Lab Dashboard</div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Clock />
+            {lastUpdated && (
+              <span className="text-xs text-slate-500 hidden md:block">
+                synced {new Date(lastUpdated).toLocaleTimeString()}
+              </span>
+            )}
+
+            <button onClick={() => fetchData(true)} disabled={refreshing}
+              className="glass tile-hover rounded-xl px-3 py-2 text-xs text-slate-300 hover:text-white flex items-center gap-1.5 disabled:opacity-50">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+                className={refreshing ? 'animate-spin' : ''}>
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
+              </svg>
+              Refresh
+            </button>
+
+            <div className="relative" ref={settingsRef}>
+              <button onClick={() => setShowSettings(v => !v)}
+                className={`glass tile-hover rounded-xl p-2.5 transition-colors ${showSettings ? 'text-white' : 'text-slate-400 hover:text-white'}`}
+                title="Settings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+                  <path d="M12 2v2m0 18v-2M2 12h2m18 0h-2m-2.93-7.07-1.41 1.41M7.34 16.66l-1.41 1.41M16.66 16.66l1.41 1.41M4.93 7.07l1.41 1.41"/>
+                </svg>
+              </button>
+              {showSettings && (
+                <div className="absolute right-0 top-12 z-50">
+                  <SettingsPanel
+                    settings={settings}
+                    onChange={s => setSettings(s)}
+                    onClose={() => setShowSettings(false)}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      )}
 
-      {error && (
-        <div className="bg-red-900/20 border border-red-800/50 rounded-xl p-4 mb-6 text-sm text-red-400">
-          ⚠ API error: {error}
-        </div>
-      )}
+        {/* Error */}
+        {error && (
+          <div className="glass rounded-xl p-4 mb-5 border-l-4 border-red-500 text-red-300 text-sm">
+            ⚠ API error: {error}
+          </div>
+        )}
 
-      {proxmox?.error && (
-        <div className="bg-yellow-900/20 border border-yellow-800/50 rounded-xl p-4 mb-6 text-sm text-yellow-400">
-          ⚠ Proxmox: {proxmox.error}
-        </div>
-      )}
+        {/* Loading */}
+        {loading && !data && (
+          <div className="flex flex-col items-center justify-center h-64 gap-3">
+            <div className="w-8 h-8 rounded-full border-2 border-blue-400/30 border-t-blue-400 animate-spin" />
+            <p className="text-slate-400 text-sm">Connecting to lambertlab...</p>
+          </div>
+        )}
 
-      {/* Node Banner */}
-      {proxmox?.node && <NodeBanner node={proxmox.node} />}
+        {/* Node Banner */}
+        {proxmox?.node && <NodeBanner node={proxmox.node} />}
 
-      {/* VM / Container count */}
-      {vms.length > 0 && (
-        <div className="flex items-center gap-4 mb-4 text-xs text-[#8b949e]">
-          <span>
-            <span className="text-green-400 font-medium">{runningCount}</span> running
-          </span>
-          <span>
-            <span className="text-[#8b949e] font-medium">{stoppedCount}</span> stopped
-          </span>
-          <span className="text-[#30363d]">|</span>
-          <span>{vms.length} total</span>
-        </div>
-      )}
+        {/* Unified grid — large service cards first, then VMs + widgets fill in */}
+        <div className="grid grid-cols-6 gap-3 mb-4">
 
-      {/* VM Grid */}
-      {vms.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
-          {vms.map((vm) => (
-            <VMCard
-              key={vm.id}
-              vm={vm}
+          {/* Large service cards — each col-span-2, fill top row */}
+          <AdGuardCard data={adguard} />
+          <PlexCard data={plex} />
+          <PiHoleCard data={pihole} />
+          <ProxmoxCard data={proxmox} />
+
+          {/* Running VMs — col-span-1 each */}
+          {runningVms.map(vm => (
+            <AppTile key={vm.id} vm={vm}
               dockerContainers={vm.name === 'docker' && Array.isArray(docker) ? docker : null}
             />
           ))}
-        </div>
-      )}
 
-      {/* Service Cards */}
-      <div className="border-t border-[#21262d] pt-6 mb-2">
-        <h2 className="text-xs font-medium text-[#8b949e] uppercase tracking-widest mb-4">Services</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          <AdGuardCard data={adguard} />
-          <PlexCard data={plex} />
+          {/* Uptime Kuma */}
           <UptimeKumaCard />
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="mt-8 text-center text-xs text-[#8b949e]">
-        Auto-refreshes every 20s · Proxmox 8 · lambertlab
+        {/* Stopped VMs — compact chips at the bottom */}
+        {stoppedVms.length > 0 && (
+          <div className="mb-4">
+            <SectionLabel>Offline — {stoppedVms.length} stopped</SectionLabel>
+            <div className="flex flex-wrap gap-2">
+              {stoppedVms.map(vm => <AppTile key={vm.id} vm={vm} />)}
+            </div>
+          </div>
+        )}
+
+        <div className="text-center text-xs text-slate-700 pb-2">
+          lambertlab · Proxmox 8 · refreshes every 20s
+        </div>
       </div>
     </div>
   );
