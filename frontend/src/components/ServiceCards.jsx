@@ -95,7 +95,7 @@ export function PlexCard({ data }) {
   const color      = '#e5a00d';
 
   return (
-    <ServiceTile icon="🎞️" name="Plex" desc="Media Server" color={color} online={online} link="http://192.168.0.185:32400/web" large={large}>
+    <ServiceTile icon="🎞️" name="Plex" desc="Media Server" color={color} online={online} link="http://192.168.0.154:32400/web" large={large}>
       {online && (
         <div className="flex flex-col gap-2">
           {!data.needsToken && data.activeStreams !== null && (
@@ -286,7 +286,7 @@ export function ProxmoxCard({ data }) {
 export function UptimeKumaCard() {
   const color = '#5cdd8b';
   return (
-    <ServiceTile icon="📡" name="Uptime Kuma" desc="Service Monitor" color={color} online={true} link="http://192.168.0.216:3001">
+    <ServiceTile icon="📡" name="Uptime Kuma" desc="Service Monitor" color={color} online={true} link="http://10.10.10.216:3001">
       <div className="flex items-end gap-1">
         <span className="text-3xl font-bold leading-none" style={{ color }}>↑</span>
         <span className="text-sm text-slate-300 leading-none mb-0.5">all monitors</span>

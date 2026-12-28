@@ -37,13 +37,13 @@ async function pveGet(path) {
 // Service web UI links
 const SERVICE_LINKS = {
   adguard: 'http://192.168.0.141',
-  uptimekuma: 'http://192.168.0.216:3001',
-  'plex-ubuntu': 'http://192.168.0.185:32400/web',
-  portainer: 'http://192.168.0.113:9000',
-  'baby-tracker-api': 'http://192.168.0.114:3000',
-  'build-server': 'http://192.168.0.168',
-  truenas: 'http://192.168.0.154',
-  yams: 'http://192.168.0.170',
+  uptimekuma: 'http://10.10.10.216:3001',
+  'plex-ubuntu': 'http://192.168.0.154:32400/web',
+  portainer: 'https://10.10.10.113:9443',
+  'baby-tracker-api': 'http://10.10.10.114:3001/health',
+  'build-server': 'http://10.10.10.168:8090',
+  truenas: 'http://192.168.0.170',
+  yams: 'http://192.168.0.123:5055',
 };
 
 export async function getProxmoxData() {
