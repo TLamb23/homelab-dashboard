@@ -38,12 +38,12 @@ async function pveGet(path) {
 const SERVICE_LINKS = {
   adguard: 'http://192.168.0.141',
   uptimekuma: 'http://10.10.10.216:3001',
-  'plex-ubuntu': 'http://192.168.0.154:32400/web',
+  'plex-ubuntu': 'http://10.10.10.154:32400/web',
   portainer: 'https://10.10.10.113:9443',
   'baby-tracker-api': 'http://10.10.10.114:3001/health',
   'build-server': 'http://10.10.10.168:8090',
-  truenas: 'http://192.168.0.170',
-  yams: 'http://192.168.0.123:5055',
+  truenas: 'http://10.10.10.170',
+  yams: 'http://10.10.10.123:5055',
 };
 
 export async function getProxmoxData() {

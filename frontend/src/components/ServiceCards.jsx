@@ -95,7 +95,7 @@ export function PlexCard({ data }) {
   const color      = '#e5a00d';
 
   return (
-    <ServiceTile icon="🎞️" name="Plex" desc="Media Server" color={color} online={online} link="http://192.168.0.154:32400/web" large={large}>
+    <ServiceTile icon="🎞️" name="Plex" desc="Media Server" color={color} online={online} link="http://10.10.10.154:32400/web" large={large}>
       {online && (
         <div className="flex flex-col gap-2">
           {!data.needsToken && data.activeStreams !== null && (
