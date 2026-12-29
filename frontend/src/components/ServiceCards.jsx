@@ -230,7 +230,7 @@ export function ProxmoxCard({ data }) {
     .slice(0, 4);
 
   return (
-    <ServiceTile icon="🖥️" name="Proxmox" desc="lambertlab" color={color} online={online} link="https://192.168.0.206:8006" large>
+    <ServiceTile icon="🖥️" name="Proxmox" desc="lambertlab" color={color} online={online} link="https://10.10.10.206:8006" large>
       {online && (
         <div className="flex flex-col gap-2">
           <div className="flex gap-4">
