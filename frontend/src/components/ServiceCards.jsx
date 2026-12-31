@@ -47,7 +47,7 @@ export function AdGuardCard({ data }) {
   const color     = '#10b981';
 
   return (
-    <ServiceTile icon="🛡️" name="AdGuard" desc="DNS Blocker" color={color} online={online} link="http://192.168.0.141" large={large}>
+    <ServiceTile icon="🛡️" name="AdGuard" desc="DNS Blocker" color={color} online={online} link="http://10.10.10.141" large={large}>
       {online && data.totalQueries > 0 ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-end gap-1.5">
@@ -166,7 +166,7 @@ export function PiHoleCard({ data }) {
   const color         = '#ef4444';
 
   return (
-    <ServiceTile icon="🕳️" name="Pi-hole" desc="Network Ad Blocker" color={color} online={online} link="http://192.168.0.214/admin" large={large}>
+    <ServiceTile icon="🕳️" name="Pi-hole" desc="Network Ad Blocker" color={color} online={online} link="http://10.10.10.214/admin" large={large}>
       {online && data.totalQueries > 0 ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-end gap-1.5">

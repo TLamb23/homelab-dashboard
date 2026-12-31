@@ -56,7 +56,7 @@ export function metricColor(pct) {
 export const SERVICE_META = {
   'YAMS':              { icon: '🎬', desc: 'Media Requests',    color: '#a855f7', link: 'http://10.10.10.123:5055' },
   'wireguard':         { icon: '🔒', desc: 'VPN',               color: '#06b6d4', link: null },
-  'adguard':           { icon: '🛡️', desc: 'DNS Blocker',       color: '#10b981', link: 'http://192.168.0.141' },
+  'adguard':           { icon: '🛡️', desc: 'DNS Blocker',       color: '#10b981', link: 'http://10.10.10.141' },
   'twingate-connector':{ icon: '🔗', desc: 'Network Connector', color: '#06b6d4', link: null },
   'Twingate':          { icon: '🌐', desc: 'Network Access',    color: '#06b6d4', link: null },
   'ubuntu':            { icon: '🐧', desc: 'Ubuntu Server',     color: '#e2620e', link: null },

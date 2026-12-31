@@ -36,7 +36,7 @@ async function pveGet(path) {
 
 // Service web UI links
 const SERVICE_LINKS = {
-  adguard: 'http://192.168.0.141',
+  adguard: 'http://10.10.10.141',
   uptimekuma: 'http://10.10.10.216:3001',
   'plex-ubuntu': 'http://10.10.10.154:32400/web',
   portainer: 'https://10.10.10.113:9443',
